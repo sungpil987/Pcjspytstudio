@@ -10,8 +10,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Editor tests
@@ -25,7 +25,7 @@ jobs:
           zip=electron-v41.0.0-win32-x64.zip
           curl -fsSL --retry 3 "$base/$zip" -o "$zip"
           curl -fsSL --retry 3 "$base/SHASUMS256.txt" | grep "$zip" | sha256sum -c -
-          unzip -q "$zip" -d Jogic
+          7z x -y -oJogic "$zip" >/dev/null
           mv Jogic/electron.exe Jogic/Jogic.exe
           rm Jogic/resources/default_app.asar
           dest=Jogic/resources/app
@@ -34,7 +34,7 @@ jobs:
           python -m pip install imageio-ffmpeg==0.6.0 --target tools
           cp tools/imageio_ffmpeg/binaries/*.exe "$dest/vendor/ffmpeg.exe"
           curl -fsSL --retry 3 https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip -o whisper.zip
-          unzip -joq whisper.zip '*whisper-cli.exe' '*.dll' -d "$dest/vendor"
+          7z e -r -y -o"$dest/vendor" whisper.zip "whisper-cli.exe" "*.dll"
           cp README.md Jogic/
           curl -fsSL --retry 3 https://www.gnu.org/licenses/gpl-3.0.txt -o Jogic/FFmpeg-GPL.txt
       - name: Windows playback, captions and MP4 smoke test
