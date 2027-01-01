@@ -1,0 +1,26 @@
+:root{color-scheme:dark;accent-color:#65e2c4;scrollbar-color:#414755 transparent}
+body{max-width:none;background:#101218;padding:0;color:#eff2fc;font:14px/1.55 "Malgun Gothic",sans-serif}
+header{height:68px;border-bottom:1px solid #292e3a;padding:0 2.4vw;gap:14px;background:#151820}
+header b{font:bold italic 24px/33px Arial;text-align:center;color:#102022;background:#67e5c8;width:34px;border-radius:10px}
+header h1{font:bold 21px Arial;flex:none;letter-spacing:-.6px}header span{flex:1;color:#959fb3}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(415px,1fr);max-width:2100px;margin:auto}
+aside,article{height:calc(100vh - 68px);overflow:auto;min-width:0;padding:1.6vw 2.4vw}
+article{background:#171a23;padding:0 1.4vw 40px;border-left:1px solid #2c303d}
+nav,.strip{display:flex;gap:6px;align-items:center}
+nav{position:sticky;top:0;z-index:3;background:#171a23;padding:18px 0 12px}
+nav button{flex:1;white-space:nowrap;padding:10px 3px}
+nav button.chosen{background:#23463f;color:#81f1d7;border-color:#336b5e}
+.strip{font-weight:bold;margin-bottom:14px;justify-content:space-between}
+#monitor{position:static;background:none;padding:0 0 14px;border-color:#303544}
+#preview{max-height:53vh;background:#090b10;border:1px solid #303544}
+#monitor .row{padding-top:8px}#clock{font:14px Consolas,monospace}
+#quickActions{max-width:720px;margin:14px auto}footer{text-align:center;color:#8992a8;font-size:12px}
+.card,dialog{border:1px solid #303646;background:#1d212d;color:inherit;border-radius:14px;padding:20px}
+h2{font-size:17px;margin:0 0 16px}label{margin-top:14px}
+button,input,textarea,select{background:#282e3d;border-color:#3a4153;border-radius:9px;transition:background .14s}
+input,textarea,select{background:#131721}button.primary{background:#67e5c8;border-color:transparent;color:#102523}
+button:hover:enabled{filter:brightness(1.16)}button:focus-visible,input:focus,textarea:focus{outline:2px solid #67e5c8}
+#job,#notice{position:fixed;left:2vw;bottom:14px;z-index:9;width:44vw;box-shadow:0 8px 32px #0008}
+#notice{bottom:24px}dialog{width:min(700px,90vw);max-width:92vw}dialog::backdrop{background:#070a11ca}
+#review{width:80vw}#reviewPlayer{width:100%;max-height:68vh}
+#manualPreview,#timingPreview{max-height:33vh}#quickInfo{display:block;margin-top:8px}

@@ -1,0 +1,8 @@
+{
+  "name":"jogic-pc",
+  "productName":"Jogic Studio",
+  "version":"1.0.0",
+  "main":"main.js",
+  "scripts":{"start":"electron .","test":"node --test test/*.test.js"},
+  "devDependencies":{"electron":"41.0.0"}
+}

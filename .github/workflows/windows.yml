@@ -1,0 +1,54 @@
+name: Jogic Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Editor tests
+        run: npm test
+      - name: Package Windows x64
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir Jogic
+          base=https://github.com/electron/electron/releases/download/v41.0.0
+          zip=electron-v41.0.0-win32-x64.zip
+          curl -fsSL --retry 3 "$base/$zip" -o "$zip"
+          curl -fsSL --retry 3 "$base/SHASUMS256.txt" | grep "$zip" | sha256sum -c -
+          unzip -q "$zip" -d Jogic
+          mv Jogic/electron.exe Jogic/Jogic.exe
+          rm Jogic/resources/default_app.asar
+          dest=Jogic/resources/app
+          mkdir -p "$dest/vendor"
+          cp -r assets *.js package.json "$dest/"
+          python -m pip install imageio-ffmpeg==0.6.0 --target tools
+          cp tools/imageio_ffmpeg/binaries/*.exe "$dest/vendor/ffmpeg.exe"
+          curl -fsSL --retry 3 https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip -o whisper.zip
+          unzip -joq whisper.zip '*whisper-cli.exe' '*.dll' -d "$dest/vendor"
+          cp README.md Jogic/
+          curl -fsSL --retry 3 https://www.gnu.org/licenses/gpl-3.0.txt -o Jogic/FFmpeg-GPL.txt
+      - name: Windows playback, captions and MP4 smoke test
+        timeout-minutes: 4
+        run: |
+          $env:ELECTRON_ENABLE_LOGGING="1"
+          $p=Start-Process .\Jogic\Jogic.exe -ArgumentList '--smoke-test' -PassThru -Wait -RedirectStandardError err.log -RedirectStandardOutput out.log
+          Get-Content err.log,out.log
+          if ($p.ExitCode -ne 0 -or !(Test-Path Jogic/resources/app/smoke.ok)) { throw 'Windows smoke test failed' }
+          Remove-Item Jogic/resources/app/smoke.ok
+      - name: Publish portable package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          7z a -tzip -mx=5 Jogic-PC-Windows-x64.zip Jogic >/dev/null
+          gh release create "v1.0.0-b${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" Jogic-PC-Windows-x64.zip --target "$GITHUB_SHA" --title "Jogic Studio PC 1.0 • Windows x64 #$GITHUB_RUN_NUMBER" --notes "ZIP 전체 압축을 풀고 Jogic 폴더의 Jogic.exe를 실행하세요."
