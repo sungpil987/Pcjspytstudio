@@ -5,7 +5,7 @@ const test=process.argv.includes('--smoke-test')
 if(test){app.disableHardwareAcceleration();app.setPath('userData',fs.mkdtempSync(path.join(app.getPath('temp'),'JogicTest-')))}
 const dir=app.getPath('userData'),file=n=>path.join(dir,n),stage=file('frames')
 const bin=n=>path.join(__dirname,'vendor',n+'.exe')
-let win,state={},covers=[],job,proof
+let win,state={},covers=[],job,proof,searchJob
 const send=(type,payload={})=>win.webContents.send('event',type,payload)
 function persist(){
  fs.writeFileSync(file('project.tmp'),JSON.stringify(state))
@@ -54,6 +54,7 @@ async function pick(type,ff){
   return update('font',{name})
  }
  if(type==='Audio'){
+  searchJob?.abort()
   const log=await ff('-i',src,'-map','0:a:0','-ar','48000','-ac','2','-c:a','pcm_s16le','-map_metadata','-1','new.wav')
   const duration=Math.round((fs.statSync(file('new.wav')).size-78)/192)
   if(duration<=0)throw Error('음원을 읽지 못했어요')
@@ -114,6 +115,23 @@ ipcMain.handle('run',async(_,action,...args)=>{
  if(action==='webSearch'||action==='subtitleSite'){
   return shell.openExternal(action==='subtitleSite'?'https://www.opensubtitles.com/':(['https://www.google.com/search?q=','https://www.bing.com/search?q=','https://duckduckgo.com/?q='][b]+encodeURIComponent(a)))
  }
+ if(action==='search'){
+  searchJob?.abort()
+  searchJob=new AbortController()
+  const signal=searchJob.signal
+  if(test)return
+  await Promise.all([
+   online.lookup(a,b,signal,false).then(found=>{
+    if(!signal.aborted)send('search',{...found,token:c})
+   }),
+   online.artwork(a,b,signal).catch(()=>[]).then(art=>{
+    if(signal.aborted)return
+    covers=art
+    send('covers',{token:c,covers:art.map(({title,year},id)=>({id,title,year}))})
+   })
+  ])
+  return
+ }
  if(job)return
  job=new AbortController()
  const signal=job.signal,ff=media.ff(dir,bin('ffmpeg'),signal)
@@ -130,11 +148,6 @@ ipcMain.handle('run',async(_,action,...args)=>{
     const r=await online.request(covers[a].url,signal)
     fs.writeFileSync(file('art.img'),Buffer.from(await r.arrayBuffer()))
     await cover('art.img',ff);return update('backdrop')
-   }
-   case 'search':{
-    const [found,art]=await Promise.all([online.lookup(a,b,signal,false),online.artwork(a,b,signal).catch(()=>[])])
-    signal.throwIfAborted();covers=art
-    send('search',{...found,token:c});return send('covers',{token:c,covers:art.map(({title,year},id)=>({id,title,year}))})
    }
    case 'findLyrics':case 'autoPrepare':{
     const result=await online.lookup(a,b,signal,true)
@@ -161,5 +174,5 @@ else app.whenReady().then(async()=>{
  win.webContents.session.setPermissionRequestHandler((_,__,cb)=>cb(false))
  win.on('closed',()=>{job?.abort();app.quit()})
  await win.loadFile(path.join(__dirname,'assets','lyrics.html'))
- if(test)await require('./smoke')({win,dir,bin,media,stage,app,load:s=>{state=s}})
+ if(test)await require('./smoke')({win,dir,bin,media,dialog,app})
 }).catch(e=>{console.error(e);app.exit(1)})
